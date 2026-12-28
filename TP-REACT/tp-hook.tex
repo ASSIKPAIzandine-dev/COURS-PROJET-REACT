@@ -1,0 +1,750 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\definecolor{codebg}{RGB}{248, 249, 250}
+\definecolor{codeframe}{RGB}{220, 223, 228}
+\definecolor{codekw}{RGB}{20, 90, 140}
+\definecolor{codestr}{RGB}{15, 118, 110}
+\definecolor{codecomment}{RGB}{110, 119, 129}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={typeof, new, true, false, catch, function, return, null, switch, var, if, in, while, do, else, case, break, const, let, import, export, default, from, for},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]"
+}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw},
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecomment},
+  numbers=none,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  aboveskip=10pt,
+  belowskip=10pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  framexleftmargin=6pt,
+  framexrightmargin=6pt,
+  framextopmargin=6pt,
+  framexbottommargin=6pt
+}
+
+
+\usepackage{graphicx} 
+\usepackage{float} 
+\author{ASSIKPA Izandine}
+\title{Rapport du TP sur les hooks en react}
+\begin{document}
+\maketitle
+
+
+\section{Hook useRef}
+\subsection{Reformulation de la d\'efinition de la doc et sa signature} 
+le hook useRef Crée un objet ref dont la propriété current peut garder une valeur entre les rendus.
+Il retourne un objet JavaScript qui possède une propriété appelée current.useRef possède  deux  domaines d'utilisation : Référencement d'une valeur avec une réf et Manipuler le DOM avec une réf \\
+Signature:\\
+\begin{lstlisting}[language=JavaScript]
+function useRef(initialValue):objects {}
+\end{lstlisting}
+
+
+\subsection{Impl\'ementation des exemples de la doc} 
+\begin{enumerate}
+\item Exemples de référencement d'une valeur avec useRef\\
+1. Cliquer sur le compteur
+
+\begin{lstlisting}[language=JavaScript]
+import { useRef } from 'react';
+
+export default function Counter() {
+  let ref = useRef(0);
+
+  function handleClick() {
+    ref.current = ref.current + 1;
+    alert('You clicked ' + ref.current + ' times!');
+  }
+
+  return (
+    <button onClick={handleClick}>
+      Click me!
+    </button>
+  );
+}
+\end{lstlisting}
+Ce composant utilise un réf pour garder une trace du nombre de fois que le bouton a été cliqué sans provoquer de nouveau rendu d.
+
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/clique.png}
+   
+\end{figure}
+
+2.Un chronomètre  \\
+\begin{lstlisting}[language=JavaScript]
+
+import { useState, useRef } from 'react';
+export default function Stopwatch() {
+  const [startTime, setStartTime] = useState(null);
+  const [now, setNow] = useState(null);
+  const intervalRef = useRef(null);
+
+  function handleStart() {
+    setStartTime(Date.now());
+    setNow(Date.now());
+
+    clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
+      setNow(Date.now());
+    }, 10);
+  }
+
+  function handleStop() {
+    clearInterval(intervalRef.current);
+  }
+
+  let secondsPassed = 0;
+  if (startTime != null && now != null) {
+    secondsPassed = (now - startTime) / 1000;
+  }
+
+  return (
+    <>
+      <h1>Time passed: {secondsPassed.toFixed(3)}</h1>
+      <button onClick={handleStart}>
+        Start
+      </button>
+      <button onClick={handleStop}>
+        Stop
+      </button>
+    </>
+  );
+}
+\end{lstlisting}
+
+Cet exemple utilise une combinaison d'état et de réfs. Les deux  startTimeet  now sont des variables d'état parce qu'elles sont utilisées pour le rendu,un identifiant d'intervalle afin de pouvoir arrêter l'intervalle sur le bouton
+
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/chrono.png}
+\end{figure}
+
+\item Exemples de manipulation du DOM avec useRef
+
+1.Donner automatiquement le focus à un champ
+\begin{lstlisting}[language=JavaScript]
+
+import { useRef } from 'react';
+
+export default function Form() {
+    const inputRef = useRef(null);
+    function handleClick() {
+        inputRef.current.focus();
+    }
+    return (
+        <>
+            <input ref={inputRef} />
+            <button onClick={handleClick}>
+                Focus the input
+            </button>
+        </>
+    );
+}
+\end{lstlisting}
+
+Ce composant permet d'accéder directement à un élément HTML du DOM et lui appliquer une action. En plus le
+curseur est placé automatiquement dans un champ de saisie lorsqu'on clique sur un bouton.
+
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/focus.png}
+\end{figure}
+
+
+2.Jouer et mettre en pause une vidéo 
+\begin{lstlisting}[language=JavaScript]
+
+import { useState, useRef } from 'react';
+
+export default function VideoPlayer() {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const ref = useRef(null);
+
+  function handleClick() {
+    const nextIsPlaying = !isPlaying;
+    setIsPlaying(nextIsPlaying);
+
+    if (nextIsPlaying) {
+      ref.current.play();
+    } else {
+      ref.current.pause();
+    }
+  }
+  return (
+    <>
+      <button onClick={handleClick}>
+        {isPlaying ? 'Pause' : 'Play'}
+      </button>
+      <video
+        width="250"
+        ref={ref}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+      >
+        <source
+          src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+          type="video/mp4"
+        />
+      </video>
+    </>
+  );
+}
+\end{lstlisting}
+Ce composant contrôle directement un élément multimédia du DOM. La référence permet de
+lancer ou de mettre en pause une vidéo à partir de boutons personnalisés.
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/vidéo.png}
+\end{figure}
+
+3. manipulation du DOM par le composant parent
+\begin{lstlisting}[language=JavaScript]
+
+import { useRef } from 'react';
+
+function MyInput({ ref }) {
+  return <input ref={ref} />;
+};
+
+export default function Form() {
+  const inputRef = useRef(null);
+
+  function handleClick() {
+    inputRef.current.focus();
+  }
+
+  return (
+    <>
+      <MyInput ref={inputRef} />
+      <button onClick={handleClick}>
+        Focus the input
+      </button>
+    </>
+  );
+}
+\end{lstlisting}
+
+Résulat:\\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/dom.png}
+\end{figure}
+\end{enumerate}
+
+\subsection{Exemples de cas d'utilisation hors de la doc et explication } 
+\begin{enumerate}
+\item  Vider automatiquement un formulaire après une validation
+\begin{lstlisting}[language=JavaScript]
+
+import { useRef } from 'react';
+export default function Formulaire() {
+    const nomRef = useRef(null);
+    const emailRef = useRef(null);
+    function handleSubmit(e) {
+        e.preventDefault();
+        e.preventDefault();
+        alert(
+            "Nom : " + nomRef.current.value +
+            "\nEmail : " + emailRef.current.value
+        );
+        nomRef.current.value = '';
+        emailRef.current.value = '';
+        nomRef.current.focus();
+    }
+    return (
+        <form onSubmit={handleSubmit}>
+            <h2>Formulaire d'inscription</h2>
+            <input
+                ref={nomRef}
+                type="text"
+                placeholder="Votre nom"
+                required
+            />
+            <br /><br />
+            <input
+                ref={emailRef}
+                type="email"
+                placeholder="Votre email"
+                required
+            />
+            <br /><br />
+            <button type="submit">
+                Envoyer
+            </button>
+        </form>
+        );
+}
+\end{lstlisting}
+Explcation : \\
+nomRef et emailRef sont deux références associées aux champs du formulaire, e.preventDefault() por empêcher le rechargement  de la page . nomRef.current.value et emailRef.current.value permettent de récupérer  le contenu des champs nom et email. nomRef.current.focus() replace automatiquement le curseur dans le premier champ.\\
+
+Résultat: \\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/formulaire.png}
+\end{figure}
+\end{enumerate}
+
+
+\section{Hook useMemo}
+\subsection{Reformulation de la d\'efinition de la doc et sa signature} 
+le hook useMemo Mémorise le résultat d'un calcul entre les rendus. React refait le calcul seulement si une dépendance a changé. \\
+Signature: \\
+\begin{lstlisting}[language=JavaScript]
+const valeurMemorisee = useMemo(callback, dependances);
+\end{lstlisting}
+
+Avec fonction callback qui effectue le calcul et retourne la valeur à mémoriser et dépendances tableau contenant toutes les valeurs réactives utilisées par la fonction callback
+\subsection{Impl\'ementation des exemples de la doc} 
+\begin{enumerate}
+\item filtrer une liste \\
+Le tableau filtré est recalculé quand la liste  change .
+
+\begin{lstlisting}[language=JavaScript]
+
+import { useMemo, useState } from 'react';
+export default function TodoList({ todos, tab }) {
+    const [theme, setTheme] = useState('light');
+    const visibleTodos = useMemo(() => {
+        return filterTodos(todos, tab);
+    }, [todos, tab]);
+    return (
+
+        < div className={theme} >
+            <button onClick={() =>
+                setTheme(theme === 'light' ? 'dark' : 'light')} >
+                Changer le theme 
+            </button>
+            <ul>
+                {visibleTodos.map(todo => (
+                    <li key={todo.id}>{todo.text}</li>
+                ))}
+            </ul>
+        </div >
+    );
+}
+function filterTodos(todos, tab) {
+    if (tab === 'all') return todos;
+    return todos.filter(todo =>
+        tab === 'completed' ? todo.completed : !todo.completed
+    );
+}
+\end{lstlisting}
+
+Resultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/todo.png}
+\end{figure}
+
+
+\item Mémoriser une dépendance utilisée par un autre Hook \\
+searchOptions est mémorisé à partir de text. Le second calcul dépend alors de allItems
+et de cette référence stable. 
+\begin{lstlisting}[language=JavaScript]
+
+import { useMemo } from 'react';
+export default function Dropdown({ allItems, text }) {
+    const searchOptions = useMemo(() => ({
+        matchMode: 'whole-word',
+        text
+    }), [text]);
+    const visibleItems = useMemo(() => {
+        return searchItems(allItems, searchOptions);
+    }, [allItems, searchOptions]);
+    return (
+        <ul>
+            {visibleItems.map(item => (
+                <li key={item.id}>{item.name}</li>
+            ))}
+        </ul>
+    );
+}
+\end{lstlisting}
+\end{enumerate}
+
+\subsection{Exemples de cas d'utilisation hors de la doc et explication } 
+Calculer le montant total d'un panier :\\
+\begin{lstlisting}[language=JavaScript]
+
+import { useMemo, useState } from 'react';
+export default function Panier() {
+const [produits] = useState([
+{ id: 1, nom: 'Clavier', prix: 10000, quantite: 2 },
+{ id: 2, nom: 'Souris', prix: 5000, quantite: 1 },
+{ id: 3, nom: 'Ecran', prix: 75000, quantite: 1 }
+]);
+const [theme, setTheme] = useState('clair');
+const total = useMemo(() => {
+return produits.reduce((somme, produit) => {
+return somme + produit.prix * produit.quantite;
+}, 0);
+}, [produits]);
+return (
+<div className={theme}>
+<h2>Mon panier</h2>
+{produits.map(produit => (
+<p key={produit.id}>
+</p>
+))}
+<h3>Total : {total} F CFA</h3>
+<button onClick={() =>
+setTheme(theme === 'clair' ? 'sombre' : 'clair')
+}>
+Changer le theme
+</button>
+</div>
+);
+}
+
+\end{lstlisting}
+La méthode reduce additionne le prix de chaque produit multiplié par sa quantité. Le résultat est
+mémorisé dans total .Le tableau produits est la dépendance du calcul. \\
+
+Résultat: \\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/panier.png}
+\end{figure}
+
+
+\section{Hook useCallback}
+\subsection{Reformulation de la d\'efinition de la doc et sa signature} 
+Le Hook useCallback permet de mémoriser une fonction entre plusieurs rendus d'un composant React.elle sert de dépendance à un autre Hook. \\
+Signature: \\
+
+\begin{lstlisting}[language=JavaScript]
+const fonctionMemorisee = useCallback(
+  callback,
+  dependances
+);
+\end{lstlisting}
+Avec callback  la fonction qu 'on souhaite mémoriser et dependances un tableau contenant les valeurs utilisées dans la fonction callback 
+
+\subsection{Impl\'ementation des exemples de la doc} 
+\begin{enumerate}
+
+\item ProductPage et ShippingForm
+\begin{lstlisting}[language=JavaScript]
+
+
+import { memo, useState } from 'react';
+
+const ShippingForm = memo(function ShippingForm({ onSubmit }) {
+  const [count, setCount] = useState(1);
+
+  console.log('[ARTIFICIALLY SLOW] Rendering <ShippingForm />');
+  let startTime = performance.now();
+  while (performance.now() - startTime < 500) {
+    // Do nothing for 500 ms to emulate extremely slow code
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const orderDetails = {
+      ...Object.fromEntries(formData),
+      count
+    };
+    onSubmit(orderDetails);
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <p><b>Note: <code>ShippingForm</code> is artificially slowed down!</b></p>
+      <label>
+        Number of items:
+        {count}
+        <button type="button" onClick={() => setCount(count + 1)}>+</button>
+      </label>
+      <label>
+        Street:
+        <input name="street" />
+      </label>
+      <label>
+        City:
+        <input name="city" />
+      </label>
+      <label>
+        Postal code:
+        <input name="zipCode" />
+      </label>
+      <button type="submit">Submit</button>
+    </form>
+  );
+ });
+
+ export default ShippingForm;
+\end{lstlisting}
+
+\begin{lstlisting}[language=JavaScript]
+import { useCallback } from 'react';
+import ShippingForm from './ShippingForm';
+
+export default function ProductPage({ productId, referrer, theme }) {
+  const handleSubmit = useCallback((orderDetails) => {
+    post('/product/' + productId + '/buy', {
+      referrer,
+      orderDetails,
+    });
+  }, [productId, referrer]);
+
+  return (
+    <div className={theme}>
+      <ShippingForm onSubmit={handleSubmit} />
+    </div>
+  );
+}
+
+function post(url, data) {
+  // Imagine this sends a request...
+  console.log('POST /' + url);
+  console.log(data);
+}
+\end{lstlisting}
+Le composant parent ProductPage transmet une fonction handleSubmit au composant enfant ShippingForm.\\
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/produit.png}
+\end{figure}
+
+
+\item TodoList : ajouter une tâche
+\begin{lstlisting}[language=JavaScript]
+
+import { useState, useCallback } from 'react';
+
+export function TodoList() {
+  const [todos, setTodos] = useState([]);
+
+  const handleAddTodo = useCallback((text) => {
+    const newTodo = {
+      id: Date.now(),
+      text: text
+    };
+
+    setTodos([...todos, newTodo]);
+  }, [todos]);
+
+  return (
+    <div>
+      <button onClick={() => handleAddTodo("Apprendre React")}>
+        Ajouter une tache
+      </button>
+
+      {todos.map(todo => (
+        <p key={todo.id}>{todo.text}</p>
+      ))}
+    </div>
+  );
+}
+\end{lstlisting}
+La fonction handleAddTodo ajoute une nouvelle tâche au tableau todos.\\
+Résultat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/todos.png}
+\end{figure}
+
+
+\item ChatRoom
+\begin{lstlisting}[language=JavaScript]
+
+
+import { useEffect } from 'react';
+
+export function ChatRoom({ roomId }) {
+
+  function createOptions() {
+    return {
+      serverUrl: 'https://localhost:1234',
+      roomId: roomId
+    };
+  }
+
+  useEffect(() => {
+    const options = createOptions();
+    const connection = createConnection(options);
+    connection.connect();
+
+    return () => connection.disconnect();
+
+  }, [createOptions]);
+
+  return <h2>Salon : {roomId}</h2>;
+}
+\end{lstlisting}
+À chaque rendu, une nouvelle fonction createOptions est créée.Comme cette fonction est utilisée dans les dépendances de useEffect, React considère qu'elle a changé
+Mais avec useCallback La fonction createOptions est maintenant mémorisée.
+\begin{lstlisting}[language=JavaScript]
+
+import { useCallback, useEffect } from 'react';
+
+export function ChatRoom({ roomId }) {
+
+  const createOptions = useCallback(() => {
+    return {
+      serverUrl: 'https://localhost:1234',
+      roomId: roomId
+    };
+  }, [roomId]);
+
+  useEffect(() => {
+    const options = createOptions();
+
+    const connection = createConnection(options);
+
+    connection.connect();
+
+    return () => connection.disconnect();
+
+  }, [createOptions]);
+
+  return <h2>Salon : {roomId}</h2>;
+}
+\end{lstlisting}
+\item Hook personnalisé useRouter
+\begin{lstlisting}[language=JavaScript]
+
+import { useCallback, useContext } from 'react';
+
+function useRouter() {
+  const { dispatch } = useContext(RouterStateContext);
+
+  const navigate = useCallback((url) => {
+    dispatch({
+      type: 'navigate',
+      url: url
+    });
+  }, [dispatch]);
+
+  const goBack = useCallback(() => {
+    dispatch({
+      type: 'back'
+    });
+  }, [dispatch]);
+
+  return {
+    navigate,
+    goBack
+  };
+}
+
+\end{lstlisting}
+
+Cela permet aux composants qui utilisent `useRouter` de bénéficier de fonctions dont les références restent stables lorsque leurs dépendances ne changent pas
+
+\item  ReportList et Report
+\begin{lstlisting}[language=JavaScript]
+
+function ReportList({ items }) {
+  return (
+    <article>
+      {items.map(item => (
+        <Report key={item.id} item={item} />
+      ))}
+    </article>
+  );
+}
+
+function Report({ item }) {
+  const handleClick = useCallback(() => {
+    sendReport(item);
+  }, [item]);
+
+  return (
+    <figure>
+      <Chart onClick={handleClick} />
+    </figure>
+  );
+}
+\end{lstlisting}
+Chaque composant Report peut alors utiliser useCallback au niveau supérieur de son propre composant.
+\end{enumerate}
+
+\subsection{Exemples de cas d'utilisation hors de la doc et explication } 
+ Ajouter un étudiant à une liste
+\begin{lstlisting}[language=JavaScript]
+
+
+import { useState, useCallback } from 'react';
+
+export default function GestionEtudiants() {
+    const [etudiants, setEtudiants] = useState([]);
+
+    const ajouterEtudiant = useCallback((nom) => {
+        const nouvelEtudiant = {
+            id: Date.now(),
+            nom: nom
+        };
+
+        setEtudiants(liste => [
+            ...liste,
+            nouvelEtudiant
+        ]);
+    }, []);
+
+    return (
+        <div>
+            <h2>Gestion des etudiants</h2>
+
+            <button onClick={() => ajouterEtudiant("Ama")}>
+                Ajouter Ama
+            </button>
+
+            <button onClick={() => ajouterEtudiant("Koffi")}>
+                Ajouter Koffi
+            </button>
+
+            <ul>
+                {etudiants.map(etudiant => (
+                    <li key={etudiant.id}>
+                        {etudiant.nom}
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+\end{lstlisting}
+useState permet de conserver la liste des étudiants. ajouterEtudiant est la fonction qui ajoute un étudiant, useCallback mémorise cette fonction,setEtudiants utilise une fonction de mise à jour pour récupérer la liste précédente.Date.now() permet de générer un identifiant pour chaque étudiant.
+
+Résulatat: \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/etudiant.png}
+\end{figure}
+
+
+
+\end{document}

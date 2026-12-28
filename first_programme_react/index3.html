@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+</head>
+
+<body>
+
+
+
+    <main style="height: 600px; width: 600px; border-color: green;">
+
+        <div style="color: red; height: 500px; width: 500px; background-color: red;" id="root_1 ">
+        </div>
+
+        <div style="color: yellow;height: 500px; width: 500px;  background-color: yellow;" id="root_2">
+        </div>
+    </main>
+
+    <script>
+        console.log(React);
+        console.log(ReactDOM);
+
+        // trouver element racine 
+        const tag_root2 = document.querySelector("#root_2");
+        const app = ReactDOM.createRoot(tag_root2);
+
+        const items = [
+            'Accueil',
+            'Services',
+            'Contact',
+        ]
+
+
+        console.log(items.map((item, index) => {
+            return React.createElement(
+                'li', {
+                key: index,
+            },
+                item
+            );
+
+        })
+        );
+
+
+        const menu = React.createElement(
+            'ul',
+            
+
+        );
+        
+        const button = React.createElement(
+            'button', null, 'saluer'
+
+        );
+
+        const p = React.createElement(
+            'p', null, "je suis un etudiant"
+        )
+        app.render(button);
+        console.log(app);
+
+
+
+
+    </script>
+
+
+</body>
+
+</html>

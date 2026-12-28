@@ -1,0 +1,287 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\definecolor{codebg}{RGB}{248, 249, 250}
+\definecolor{codeframe}{RGB}{220, 223, 228}
+\definecolor{codekw}{RGB}{20, 90, 140}
+\definecolor{codestr}{RGB}{15, 118, 110}
+\definecolor{codecomment}{RGB}{110, 119, 129}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={typeof, new, true, false, catch, function, return, null, switch, var, if, in, while, do, else, case, break, const, let, import, export, default, from, for},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]"
+}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw},
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecomment},
+  numbers=none,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  aboveskip=10pt,
+  belowskip=10pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  framexleftmargin=6pt,
+  framexrightmargin=6pt,
+  framextopmargin=6pt,
+  framexbottommargin=6pt
+}
+
+
+\usepackage{graphicx} 
+\usepackage{float} 
+
+\author{ASSIKPA Izandine}
+\title{Rapport du système de Routage en react}
+\begin{document}
+\maketitle
+
+\section{Data mode}
+\begin{lstlisting}[language=JavaScript]
+import { createBrowserRouter } from "react-router";
+
+function Root() {
+  return <h1>Hello world</h1>;
+}
+const router = createBrowserRouter([
+  { path: "/", Component: Root },
+]);
+
+\end{lstlisting} 
+
+On constate que la configuration de base se fait par createBrowserRouter  et chaque  route est un objet contenant une uri (path) et un composant (Component).
+
+\subsection{Configuration complète avec Routes Imbriquées, Layout Routes et
+Index Routes}
+
+\begin{lstlisting}[language=JavaScript]
+import { createBrowserRouter, Outlet } from "react-router";
+function Root() {
+return (
+<div>
+<h1>Hello world</h1>
+<Outlet />
+</div>
+);
+}
+const router = createBrowserRouter([
+{
+path: "/",
+Component: Root,
+children: [
+{ index: true, Component: Home },
+{ path: "about", Component: About },
+{
+path: "auth",
+Component: AuthLayout,
+children: [
+{ path: "login", Component: Login },
+{ path: "register", Component: Register },
+],
+},
+{
+path: "concerts",
+children: [
+{ index: true, Component: ConcertsHome },
+{ path: ":city", Component: ConcertsCity },
+{ path: "trending", Component: ConcertsTrending },
+],
+},
+],
+},
+]);
+
+\end{lstlisting} 
+une page d'accueil ( index: true ), une page about , une section d'authentification
+( auth/login , auth/register ) et une section concerts ( concerts , concerts/:city , concerts/
+trending ), ainsi que le composant parent Dashboard utilisant 
+\begin{verbatim}
+ <Outlet />
+\end{verbatim}
+
+\subsection{Composant Parent avec }
+\begin{verbatim}
+ <Outlet />
+\end{verbatim}
+
+\begin{lstlisting}[language=JavaScript]
+
+import { Outlet } from "react-router";
+export default function Dashboard() {
+return (
+<div>
+<h1>Dashboard</h1>
+<Outlet />
+</div>
+);
+}
+\end{lstlisting} 
+\subsection{Layout Routes}
+Créez une structure où MarketingLayout encadre Home et Contact sans modifier
+l'URL, et où ProjectLayout encadre uniquement :pid et :pid/edit sous /projects , sans
+encadrer ProjectsHome
+\begin{lstlisting}[language=JavaScript]
+
+createBrowserRouter([
+{
+Component: MarketingLayout,
+children: [
+{ index: true, Component: Home },
+{ path: "contact", Component: Contact },
+],
+},
+{
+path: "projects",
+children: [
+{ index: true, Component: ProjectsHome },
+{
+Component: ProjectLayout,
+children: [
+{ path: ":pid", Component: Project },
+{ path: ":pid/edit", Component: EditProject },
+],
+},
+],
+},
+]);
+
+\end{lstlisting} 
+Omettre path tout en définissant Component crée une Layout Route.
+
+\subsection{Segments Dynamiques, Segments Optionnels et Splats}
+Testez l'extraction des paramètres d'URL via params (dans un loader ) et via
+useParams() (dans un composant), puis expérimentez les segments optionnels ( ? ) et les
+routes catch-all ( /* )
+
+\begin{lstlisting}[language=JavaScript]
+
+import { createBrowserRouter, useParams } from "react-router";
+const teamRoute = {
+path: "teams/:teamId",
+loader: async ({ params }) => {
+let team = await fetchTeam(params.teamId);
+return { name: team.name };
+},
+Component: Team,
+};
+function Team() {
+let params = useParams(); 
+return <h2>Equipe ID : {params.teamId}</h2>;
+}
+
+const filesRoute = {
+path: "files/*",
+loader: async ({ params }) => {
+const { "*": splat } = params; 
+return { filePath: splat };
+},
+};
+\end{lstlisting} 
+Le caractère ? rend le segment facultatif. Le motif /* capture l'intégralité des caractères restants après le slash
+
+\subsection{Middleware de route et Contexte}
+Implémentez deux middlewares séquentiels : loggingMiddleware (qui mesure le
+temps de navigation avant et après next() ) et authMiddleware (qui vérifie l'utilisateur,
+redirige vers /login si absent, ou stocke l'utilisateur dans un contexte typé).
+
+\begin{lstlisting}[language=JavaScript]
+import { createBrowserRouter, createContext, redirect } from "react-router";
+const userContext = createContext();
+async function loggingMiddleware({ request }, next) {
+let url = new URL(request.url);
+console.log(`Starting navigation: ${url.pathname}${url.search}`);
+const start = performance.now();
+await next();
+const duration = performance.now() - start;
+console.log(`Navigation completed in ${duration}ms`);
+}
+async function authMiddleware({ context }) {
+const userId = getUserId();
+if (!userId) {
+throw redirect("/login");
+}
+context.set(userContext, await getUserById(userId));
+}
+const router = createBrowserRouter([
+{
+path: "/",
+middleware: [loggingMiddleware],
+loader: rootLoader,
+Component: Root,
+children: [
+{
+path: "auth",
+middleware: [authMiddleware],
+loader: authLoader,
+Component: Auth,
+},
+],
+},
+]);
+
+\end{lstlisting} 
+
+createContext() et context.set(...) permettent de partager des données
+d'authentification entre un middleware et les loaders enfants. throw redirect("/login") interrompt immédiatement la chaîne et redirige le
+navigateur.
+
+\subsection{Contrôle fin de la revalidation}
+Empêchez le rechargement automatique d'un loader lorsqu'une requête POST est
+envoyée vers une route terminant par /analytics
+\begin{lstlisting}[language=JavaScript]
+import { createBrowserRouter } from "react-router";
+function shouldRevalidate({
+formMethod,
+formAction,
+defaultShouldRevalidate,
+}) {
+if (formMethod === "POST" && formAction?.endsWith("/analytics")) {
+return false;
+}
+return defaultShouldRevalidate;
+}
+createBrowserRouter([
+{
+path: "/",
+shouldRevalidate,
+Component: MyRoute,
+},
+]);
+\end{lstlisting} 
+Par défaut, React Router revalide les loaders quand les paramètres d'URL/recherche changent
+ou après une action réussie
+
+\end{document}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
